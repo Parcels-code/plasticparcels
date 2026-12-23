@@ -1,3 +1,4 @@
+from datetime import timedelta
 import os
 import copernicusmarine
 import numpy as np
@@ -110,7 +111,7 @@ def create_copernicusmarine_dataset(data_request):
             maximum_latitude=max(data_request['latitude']),
             variables=data_request['variables'],
             start_datetime=data_request['time'][0],
-            end_datetime=data_request['time'][1],
+            end_datetime=data_request['time'][1]  + timedelta(days=1),
             minimum_depth=data_request['depth'][0],
             maximum_depth=data_request['depth'][1],
         )
