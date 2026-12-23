@@ -74,7 +74,8 @@ def distance(lon1, lat1, lon2, lat2):
                            np.multiply(np.cos(lat2r),
                                        np.power(np.sin(np.divide(dlon, 2)), 2))))
 
-    c = np.multiply(2, np.arcsin(np.sqrt(a)))
+    # Round-off near antipodal points can make a slightly greater than one.
+    c = np.multiply(2, np.arcsin(np.sqrt(np.minimum(a, 1))))
     r = 6371
 
     return c*r

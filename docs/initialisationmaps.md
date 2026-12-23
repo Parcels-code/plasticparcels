@@ -48,7 +48,7 @@ To generate a particle initialisation map of plastic pollution emitted into the 
 3. Create a new column containing the month and year of each row, and again aggregate over all columns, replacing the date with the month-year column.
 4. Load the Natural Earth country boundaries shapefile at 1:50m resolution [@NaturalEarth](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/), and extract a unique list of country name, continent name, region name, subregion name, country name, and country flag (using the ISO standard, ISO_A3 column, or if this is missing/invalid, using the SU_A3 column).
 5. Join the country information dataset from Step 4. onto the aggregated dataset from Step 3., by 'left joining' matching the flag columns.
-6. Load (or generate) the coast mask file from the selected ocean model.
+6. Extract all ocean grid-cell coordinates from the selected ocean model's land mask.
 7. Find the closest ocean grid cell for each entry in the aggregated dataset from Step 5. using a KD-Tree approach.
 8. Aggregate the data by summing the fishing hours over the following columns: country name, continent name, flag, gear type, date (month and year), ocean grid cell.
 9. Save the data into a `.csv` file, to be read and processed by `plasticparcels`.
@@ -62,11 +62,11 @@ To generate a particle initialisation map of the current best-estimate of global
 **Current global ocean plastic concentrations initialisation map algorithm**
 1. Load the global concentrations dataset.
 2. Extract two sets of data, the first for `concentration_beach_mass_log10`, containing only the data for `size_nominal='all'`, `time=2020`, the second for `concentration_mass_log10`, containing only the data for `size_nominal='all'`, `time=2020`, and `depth='0 - <5m'`.
-3. Load (or generate) the coast mask file from the selected ocean model.
+3. Extract the coastal grid-cell coordinates from the selected ocean model's coast mask.
 4. Load the Natural Earth country boundaries shapefile at 1:50m resolution [@NaturalEarth](https://www.naturalearthdata.com/downloads/50m-cultural-vectors/), and extract the coordinates of the vertices of every country border.
 5. For every coastal model cell, identify the closest `(lon_beach, lat_beach)` within a 50km radius from the `concentration_beach_mass_log10` dataset, and the closest country boundary vertex from the Natural Earth shapefile.
 6. Create an array with the coastal model cell, the plastic concentration amount from the `concentration_beach_mass_log10` dataset (converting it into a mass instead of a `log10` mass), and the continent name, region name, subregion name, country name, and country flag from the Natural Earth shapefile.
-7. Load (or generate) the land mask file from the selected ocean model.
+7. Extract the ocean grid-cell coordinates from the selected ocean model's land mask.
 8. Interpolate the `concentration_mass_log10` to the ocean-grid cells, using  an `RegularGridInterpolator` function from `scipy.interpolate`, with the grid and data being `(lon, lat)` and `concentration_mass_log10` from the `concentration_mass_log10` dataset.
 9. For all valid concentrations identified in Step 8., identify the closest country boundary vertex from the Natural Earth shapefile.
 10. Create an array with the ocean model cell, the interpolated plastic concentration amount (converting it into a mass insteaf of a `log10` mass), and the continent name, region name, subregion name, country name, and country flag from the Natural Earth shapefile.

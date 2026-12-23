@@ -8622,6 +8622,7 @@ packages:
   - shapely
   - geopandas
   - copernicusmarine>2.1
+  - tqdm
   requires_python: '>=3.12'
 - pypi: https://files.pythonhosted.org/packages/00/a2/a963e6be366a7252a6a503a6871f6e10d0838ac305ae6371b056dfb487a8/s3transfer-0.19.5-py3-none-any.whl
   name: s3transfer

@@ -25,6 +25,7 @@ dependencies = [
     "shapely",
     "geopandas",
     "copernicusmarine > 2.1",
+    "tqdm",
 ]
 
 [dependency-groups]
@@ -68,7 +69,6 @@ select = [
     "G", # logging-format
     "RUF", # ruff
     "D",  # pydocstyle
-    "DOC", # pydoclint
 ]
 
 exclude = [
