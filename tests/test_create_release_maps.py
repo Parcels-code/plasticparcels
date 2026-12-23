@@ -109,19 +109,56 @@ def test_coastal_mpw_copernicus_coordinates(tmp_path, monkeypatch, capsys, delta
     np.testing.assert_allclose(result["MPW_Cell"], areas * [9.0, 6.0] * waste_rate)
 
 
+@pytest.mark.parametrize(("grid_range", "expected"), [(None, 7.0), (0.1, 1.0)])
+def test_coastal_population_search_uses_grid_spacing(tmp_path, monkeypatch, grid_range, expected):
+    values = np.zeros((1, 3, 3))
+    values[0, 1, 1] = 1.0
+    values[0, 1, 2] = 7.0
+    values[0, 0, 1] = 99.0
+    gpw = xr.Dataset(
+        {"density": (("raster", "latitude", "longitude"), values)},
+        coords={"raster": [4], "latitude": [0.4, 0.0, -0.4], "longitude": [-0.4, 0.0, 0.4]},
+    )
+    gpw_path = tmp_path / "gpw.nc"
+    gpw.to_netcdf(gpw_path)
+
+    country = SimpleNamespace(
+        attributes={"CONTINENT": "Europe", "REGION_UN": "Europe", "SUBREGION": "Test", "NAME_LONG": "Testland"},
+        geometry=object(),
+    )
+    reader = MagicMock()
+    reader.__len__.return_value = 1
+    reader.records.return_value = iter([country])
+    monkeypatch.setattr(create_release_maps.shpreader, "natural_earth", lambda **kwargs: "countries")
+    monkeypatch.setattr(create_release_maps.shpreader, "Reader", lambda path: reader)
+    monkeypatch.setattr(create_release_maps, "get_coords_from_polygon", lambda geometry: np.array([[0.0, 0.0]]))
+    monkeypatch.setattr(create_release_maps.pd, "read_excel", lambda *args: pd.DataFrame({
+        "Country": ["Testland"],
+        "Economic status1": ["Test"],
+        "Mismanaged plastic waste [kg/person/day]7": [1.0],
+    }))
+
+    result = create_release_maps.create_coastal_mpw_jambeck_release_map(
+        [0.0], [0.0], gpw_path, 0.25, 0.5, "unused.xlsx",
+        grid_range=grid_range, gpw_column_name="density",
+    )
+
+    assert result["PopulationDensity"].tolist() == [expected]
+
+
 @pytest.mark.parametrize(
     ("lats", "lons"),
     [([0.0], [0.0, 1.0]), ([[0.0]], [0.0])],
 )
 def test_coastal_mpw_rejects_mismatched_coordinates(lats, lons):
     with pytest.raises(ValueError, match="one-dimensional arrays of equal length"):
-        create_release_maps.create_coastal_mpw_jambeck_release_map(lats, lons, "unused.nc", 0.25, 0.5)
+        create_release_maps.create_coastal_mpw_jambeck_release_map(lats, lons, "unused.nc", 0.25, 0.5, "unused.xlsx")
 
 
 @pytest.mark.parametrize(("delta_lat", "delta_lon"), [(0.0, 0.5), (0.25, np.nan)])
 def test_coastal_mpw_rejects_invalid_spacing(delta_lat, delta_lon):
     with pytest.raises(ValueError, match="grid spacings must be finite and positive"):
-        create_release_maps.create_coastal_mpw_jambeck_release_map([0.0], [0.0], "unused.nc", delta_lat, delta_lon)
+        create_release_maps.create_coastal_mpw_jambeck_release_map([0.0], [0.0], "unused.nc", delta_lat, delta_lon, "unused.xlsx")
 
 
 def test_grid_spacing_requires_two_coordinates():
@@ -189,7 +226,7 @@ def test_river_release_map_rejects_invalid_coordinates(lats, lons, message):
 
 
 def test_fisheries_release_map_uses_ocean_coordinates(tmp_path, monkeypatch):
-    fleet = tmp_path / "fleet-daily"
+    fleet = tmp_path / "fleet-daily-2020"
     fleet.mkdir()
     pd.DataFrame([
         [0.1, 0.1, "TST", "trawlers", "2020-01-01", 3.0],

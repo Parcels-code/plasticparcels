@@ -41,11 +41,11 @@ def create_coastal_mpw_jambeck_release_map(
     gpw_filepath,
     delta_lat,
     delta_lon,
+    jambeck_filepath,
     distance_threshhold=50.,
-    grid_range=0.083,
+    grid_range=None,
     gpw_column_name='Population Density, v4.11 (2000, 2005, 2010, 2015, 2020): 2.5 arc-minutes',
     gpw_raster_number=4,
-    jambeck_filepath=None,
 ):
     """
     Description
@@ -54,7 +54,7 @@ def create_coastal_mpw_jambeck_release_map(
     A function to create a particle release map based on the Mismanaged Plastice Waste data from Jambeck et al. (2015).
     We first load the Natural Earth coastline vector dataset. For each vertex in the vector dataset, we identify any
     associated coastal cell within distance_threshhold km. We then assign a population density from the GPW dataset,
-    computed as the maximum population density within grid_range degrees. We then left-join the Jambeck mismanaged
+    computed as the maximum population density within the grid spacing or an explicit grid_range. We then left-join the Jambeck mismanaged
     plastic waste data to compute the total mismanaged plastic waste in kg/day per coastal grid cell.
 
 
@@ -70,14 +70,14 @@ def create_coastal_mpw_jambeck_release_map(
     distance_threshhold : float, optional
         The threshhold distance used to find coastal grid cells associated to Natural Earth vector vertices, by default 50
     grid_range : float, optional
-        The search radius in degrees for the maximum population density around a
-        coastal cell, by default 0.083 degrees.
+        Search radius in degrees in both directions. By default, use delta_lat
+        and delta_lon for the latitude and longitude search radii respectively.
     gpw_column_name : str, optional
         The GPW population-density variable name, by default the 2.5-arc-minute
         GPW v4.11 population-density variable.
     gpw_raster_number : int, optional
         The raster number of the dataset to use. When using the GPW v4.11 data, raster = 4 provides the 2020 population density.
-    jambeck_filepath : str, optional
+    jambeck_filepath : str
         The filepath to the Jambeck Excel dataset.
 
     Returns
@@ -91,6 +91,9 @@ def create_coastal_mpw_jambeck_release_map(
         raise ValueError("lats_coast and lons_coast must be one-dimensional arrays of equal length")
     if not np.isfinite(delta_lat) or not np.isfinite(delta_lon) or delta_lat <= 0 or delta_lon <= 0:
         raise ValueError("grid spacings must be finite and positive")
+
+    lat_range = delta_lat if grid_range is None else grid_range
+    lon_range = delta_lon if grid_range is None else grid_range
 
     # Open the Natural Earth coastline vector dataset
     shpfilename = shpreader.natural_earth(resolution='50m',
@@ -154,8 +157,8 @@ def create_coastal_mpw_jambeck_release_map(
 
             # GPW longitude is ascending and latitude is descending.
             population_density = gpw_density.sel(
-                longitude=slice(coastal_point[0] - grid_range, coastal_point[0] + grid_range),
-                latitude=slice(coastal_point[1] + grid_range, coastal_point[1] - grid_range),
+                longitude=slice(coastal_point[0] - lon_range, coastal_point[0] + lon_range),
+                latitude=slice(coastal_point[1] + lat_range, coastal_point[1] - lat_range),
             ).max()
             population_density = np.float32(population_density.item())
 
@@ -359,7 +362,7 @@ def create_fisheries_gfwv2_release_map(lats_ocean, lons_ocean, fisheries_dirpath
         raise ValueError("at least one ocean cell is required")
 
     # Sort all the fisheries files
-    fisheries_files = sorted(glob.glob(os.path.join(fisheries_dirpath, 'fleet*', '*')))
+    fisheries_files = sorted(glob.glob(os.path.join(fisheries_dirpath, 'fleet*2020', '*')))
 
     # Load Global Fishing Watch data and concatenate into one
     data_fisheries = []
@@ -608,10 +611,10 @@ if __name__ == "__main__":
     # Create the coastal MPW release map using the Jambeck dataset and GPW population density data
     coastal_density_mpw_df = create_coastal_mpw_jambeck_release_map(
         lats_coast, lons_coast, gpw_filepath, delta_lat, delta_lon,
-        distance_threshhold=50., grid_range=0.083,
+        jambeck_filepath=jambeck_filepath,
+        distance_threshhold=50.,
         gpw_column_name='Population Density, v4.11 (2000, 2005, 2010, 2015, 2020): 2.5 arc-minutes',
         gpw_raster_number=4,
-        jambeck_filepath=jambeck_filepath,
     )
     coastal_density_mpw_df.to_csv(OUTPUT_DIR / f"coastal_population_MPW_{dataset_id}.csv")
 
