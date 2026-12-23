@@ -140,12 +140,11 @@ def test_biofouling():
     assert (np.sum(np.abs(pset.z - start_depths)) > 0.)
 
 
-def test_Stokes():
+def test_Stokes(unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
-    # Required for the unbeaching kernel
-    pp.download_initialisation_maps(settings)
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()
@@ -173,12 +172,11 @@ def test_Stokes():
     assert (np.sum(np.abs(pset.x - start_lons)) > 0.) & (np.sum(np.abs(pset.y - start_lats)) > 0.)
 
 
-def test_wind():
+def test_wind(unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
-    # Required for the unbeaching kernel
-    pp.download_initialisation_maps(settings)
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()

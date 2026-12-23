@@ -46,10 +46,10 @@ def test_create_hydrodynamic_fieldset():
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
+def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    pp.download_initialisation_maps(settings)
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -155,10 +155,10 @@ def test_create_particleset_from_map_concentrations(concentration_type):
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
+def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    pp.download_initialisation_maps(settings)
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
