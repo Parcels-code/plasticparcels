@@ -6,8 +6,9 @@ import os
 import shapely as sh
 import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.request import urlretrieve
-import warnings
+from urllib.parse import quote
 
 
 def getclosest_ij(lats, lons, latpt, lonpt):
@@ -101,70 +102,52 @@ def get_coords_from_polygon(shape):
 
 
 def load_settings(filename):
-    """Function to load a settings file in json format."""
+    """Load JSON settings and make release-map paths absolute.
+
+    Relative release-map paths are resolved against the working directory if
+    they exist there, or against the package's parent directory otherwise.
+    """
     with open(filename, "r") as file:
         settings = json.load(file)
+
+    for release_type, filename in settings.get("release_maps", {}).items():
+        path = Path(filename).expanduser()
+        if not path.is_absolute() and not path.exists():
+            path = Path(__file__).resolve().parent.parent / path
+        settings["release_maps"][release_type] = str(path.resolve())
+
     return settings
 
 
-def download_plasticparcels_dataset(dataset: str, settings, data_home=None):
-    """Function to load an example dataset from the parcels website.
+def download_initialisation_maps(settings):
+    """Function to load example initialisation maps from the parcels website.
 
-    This function provides quick access to a small number of example datasets
-    that are useful in documentation and testing in parcels.
+    This function provides access to initialisation maps for some of the
+    example datasets used in the documentation and testing of parcels.
 
     Parameters
     ----------
-    dataset : str
-        Name of the dataset to load.
     settings : dict
         Dictionary containing the settings for the models and simulation.
-    data_home : pathlike, optional
-        The directory in which to cache data. If not specified, the value
-        of the ``PLASTICPARCELS_DATA`` environment variable, if any, is used.
-        Otherwise the default location is assigned by :func:`get_data_home`.
 
-    Returns
-    -------
-    dataset_folder : Path
-        Path to the folder containing the downloaded dataset files.
     """
-    plasticparcels_data_files = {
-        "NEMO0083": [
-            (("release_maps", "coastal"), "coastal_population_MPW_NEMO0083.csv"),
-            (("release_maps", "rivers"), "river_emissions_NEMO0083.csv"),
-            (("release_maps", "fisheries"), "agg_data_fisheries_info_NEMO0083.csv"),
-            (("release_maps", "global_concentrations"), "global_concentrations_NEMO0083.csv"),
-            (("unbeaching", "filename"), "land_current_NEMO0083.nc"),
-        ],
-    }
+    base_url = "https://plasticadrift.science.uu.nl/plasticparcels/"
 
-    plasticparcels_data_url = "https://plasticadrift.science.uu.nl/plasticparcels/"
+    for release_type, filename in settings["release_maps"].items():
+        path = Path(filename)
+        input_data = next((parent for parent in path.parents if parent.name == "input_data"), None)
+        if input_data is None:
+            raise ValueError(f"Release map is not inside an input_data directory: {path}")
 
-    if dataset not in plasticparcels_data_files:
-        raise ValueError(
-            f"Dataset {dataset!r} not found. Available datasets are: "
-            ", ".join(plasticparcels_data_files.keys())
-        )
+        relative_path = path.relative_to(input_data)
 
-    if data_home is None:
-        data_home = os.getcwd()
-    data_home = os.path.expanduser(data_home)
-    if not os.path.exists(data_home):
-        os.makedirs(data_home)
+        if path.is_file():
+            continue
 
-    dataset_folder = os.path.join(data_home, dataset)
-
-    if not Path(dataset_folder).exists():
-        Path(dataset_folder).mkdir(parents=True, exist_ok=True)
-
-    for settings_path, filename in plasticparcels_data_files[dataset]:
-        filepath = os.path.join(dataset_folder, filename)
-        try:
-            settings[settings_path[0]][settings_path[1]] = filepath
-            if not os.path.exists(filepath):
-                url = f"{plasticparcels_data_url}/{dataset}/{filename}"
-                urlretrieve(url, str(filepath))
-        except Exception:
-            warnings.warn(f"Could not set settings path {settings_path} for dataset {dataset!r}.", stacklevel=1)
-    return settings
+        path.parent.mkdir(parents=True, exist_ok=True)
+        url = base_url + quote(relative_path.as_posix(), safe="/")
+        print(f"Downloading {url} to {path}")
+        with TemporaryDirectory(dir=path.parent) as temp_dir:
+            temporary_path = Path(temp_dir) / path.name
+            urlretrieve(url, temporary_path)
+            temporary_path.replace(path)

@@ -145,7 +145,7 @@ def test_Stokes():
     settings = pp.load_settings(settings_file)
 
     # Required for the unbeaching kernel
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    pp.download_initialisation_maps(settings)
 
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()
@@ -178,7 +178,7 @@ def test_wind():
     settings = pp.load_settings(settings_file)
 
     # Required for the unbeaching kernel
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    pp.download_initialisation_maps(settings)
 
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()

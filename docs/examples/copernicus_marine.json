@@ -82,9 +82,9 @@
         "dt_timestep": null
     },
     "release_maps": {
-        "coastal": "input_data/NEMO0083/coastal_population_MPW_NEMO0083.csv",
-        "rivers": "input_data/NEMO0083/river_emissions_NEMO0083.csv",
-        "fisheries": "input_data/NEMO0083/agg_data_fisheries_info_NEMO0083.csv",
-        "global_concentrations": "input_data/NEMO0083/global_concentrations_NEMO0083.csv"
+        "coastal": "input_data/cmems_mod_glo_phy_anfc_0.083deg/coastal_population_MPW_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "rivers": "input_data/cmems_mod_glo_phy_anfc_0.083deg/river_emissions_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "fisheries": "input_data/cmems_mod_glo_phy_anfc_0.083deg/fisheries_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "global_concentrations": "input_data/cmems_mod_glo_phy_anfc_0.083deg/global_concentrations_cmems_mod_glo_phy_anfc_0.083deg.csv"
     }
 }
