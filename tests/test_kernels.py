@@ -223,7 +223,7 @@ def test_mixing():
     settings['use_stokes'] = False
 
     fieldset = pp.create_fieldset(settings)
-    fieldset.add_context('max_depth', fieldset.U.grid.depth[-1])
+    fieldset.add_context('max_depth', fieldset.U.grid.z[-1].values)
 
     # Set the simulation runtime to just 1 day so particles aren't kicked around significantly
     settings['simulation']['runtime'] = timedelta(days=1)

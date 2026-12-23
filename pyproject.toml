@@ -21,7 +21,7 @@ classifiers = [
     "Intended Audience :: Education",
 ]
 dependencies = [
-    "parcels >= 4.0.3",
+    "parcels >= 4.0.5",
     "shapely",
     "geopandas",
     "copernicusmarine > 2.1",
