@@ -55,7 +55,7 @@ def create_hydrodynamic_fieldset(settings):
     ds = parcels.convert.nemo_to_sgrid(fields=fields, coords=ds_coords)
 
     if not settings['use_3D']:
-        ds = ds.isel(depth=0, depth_center=0)
+        ds = ds.isel(ZG=0, ZC=0)
 
     fieldset = FieldSet.from_sgrid_conventions(ds)
 
@@ -399,9 +399,9 @@ def create_fieldset(settings):
 
     fieldset.add_context('verbose_delete', settings['verbose_delete'])
 
-    # TODO fix freeslip
-    # fieldset.UV.interp_method = parcels.interpolators.XFreeslip()
-    # fieldset.UVW.interp_method = parcels.interpolators.XFreeslip()
+    for vector_field in (fieldset.U, fieldset.UVW):
+        if isinstance(vector_field.interp_method, parcels.interpolators.XLinear_Velocity):
+            vector_field.interp_method = parcels.interpolators.XFreeslip()
 
     fieldset.to_chunk_cached_arrays()
     return fieldset
@@ -436,7 +436,7 @@ def create_particleset(fieldset, settings, release_locations):
     if 'depths' in release_locations.keys():
         depths = release_locations['depths']
     else:
-        depths = np.full_like(lons, fieldset.U.grid.depth[0])
+        depths = np.full_like(lons, fieldset.U.grid.z[0])
 
     # Set particle properties
     plastic_densities = np.full(lons.shape, settings['plastictype']['plastic_density'])
