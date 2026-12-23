@@ -135,14 +135,14 @@ def download_initialisation_maps(settings):
 
     for release_type, filename in settings["release_maps"].items():
         path = Path(filename)
+        if path.is_file():
+            continue
+
         input_data = next((parent for parent in path.parents if parent.name == "input_data"), None)
         if input_data is None:
             raise ValueError(f"Release map is not inside an input_data directory: {path}")
 
         relative_path = path.relative_to(input_data)
-
-        if path.is_file():
-            continue
 
         path.parent.mkdir(parents=True, exist_ok=True)
         url = base_url + quote(relative_path.as_posix(), safe="/")
