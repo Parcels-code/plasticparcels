@@ -597,8 +597,12 @@ if __name__ == "__main__":
 
 
     # Determine the coastal grid cell coordinates
-    mask_coast = ~mask_land & (np.roll(mask_land, 1, axis=0) | np.roll(mask_land, -1, axis=0)
-                            | np.roll(mask_land, 1, axis=1) | np.roll(mask_land, -1, axis=1))
+    mask_coast = ~mask_land & (
+        mask_land.shift(latitude=1, fill_value=False)
+        | mask_land.shift(latitude=-1, fill_value=False)
+        | mask_land.roll(longitude=1, roll_coords=False)
+        | mask_land.roll(longitude=-1, roll_coords=False)
+    )
 
     coastal_lat_indices, coastal_lon_indices = np.where(mask_coast.values)
     lats_coast = mask_coast['latitude'].data[coastal_lat_indices]
