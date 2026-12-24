@@ -19,6 +19,7 @@ from scipy.interpolate import RegularGridInterpolator
 from tqdm.auto import tqdm
 
 from plasticparcels.utils import distance, get_coords_from_polygon
+from plasticparcels import load_settings
 
 
 # Function definitions
@@ -573,27 +574,31 @@ def create_global_concentrations_kaandorp_release_map(lats_coast, lons_coast, la
 
 
 if __name__ == "__main__":
+    # dataset_id = "cmems_mod_arc_phy_anfc_6km_detided"
     dataset_id = "cmems_mod_glo_phy_anfc_0.083deg"
     print("Using Copernicus marine dataset:", dataset_id)
 
-    INPUTDIR = "/Users/erik/Downloads/"
-    gpw_filepath = INPUTDIR + "gpw-v4-population-density-rev11_totpop_2pt5_min_nc/gpw_v4_population_density_rev11_2pt5_min.nc"
-    jambeck_filepath = INPUTDIR + "1260352_supportingfile_suppl._excel_seq1_v1.xlsx"
-    river_dirpath = INPUTDIR + 'Meijer2021_midpoint_emissions/'
-    fisheries_dirpath = INPUTDIR + 'globalfishingwatsch_fleet-monthly-csvs-10-v3/'
-    kaandorp_file = INPUTDIR + "AtlantECO-MAPS_Global_plastic_mass_budget_Kaandorp_etal_2023.nc"
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    settings = load_settings(PROJECT_ROOT / "docs" / "examples" / f"{dataset_id}.json")
 
-    OUTPUT_DIR = Path(__file__).resolve().parents[2] / "input_data" / dataset_id
+    INPUTDIR = Path.home() / "Downloads"
+    gpw_filepath = INPUTDIR / "gpw-v4-population-density-rev11_totpop_2pt5_min_nc/gpw_v4_population_density_rev11_2pt5_min.nc"
+    jambeck_filepath = INPUTDIR / "1260352_supportingfile_suppl._excel_seq1_v1.xlsx"
+    river_dirpath = INPUTDIR / "Meijer2021_midpoint_emissions"
+    fisheries_dirpath = INPUTDIR / "globalfishingwatsch_fleet-monthly-csvs-10-v3"
+    kaandorp_file = INPUTDIR / "AtlantECO-MAPS_Global_plastic_mass_budget_Kaandorp_etal_2023.nc"
+
+    OUTPUT_DIR = PROJECT_ROOT / "input_data" / dataset_id
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    varname = settings['ocean']['bathymetry_variables']['bathymetry']
     ds = copernicusmarine.open_dataset(
-        dataset_id=f"{dataset_id}_static",
-        variables=["deptho"],
+        dataset_id=settings['ocean']['dataset_id']['bathymetry'],
+        variables=[varname],
     )
 
-
     # Determine the ocean grid cell coordinates
-    mask_land = ~ ds.deptho.notnull()
+    mask_land = ~ ds[varname].notnull()
     ocean_lat_indices, ocean_lon_indices = np.where(~mask_land.values)
     lats_ocean = mask_land['latitude'].data[ocean_lat_indices]
     lons_ocean = mask_land['longitude'].data[ocean_lon_indices]

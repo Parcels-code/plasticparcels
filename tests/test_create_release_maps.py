@@ -329,6 +329,10 @@ def test_concentration_script_uses_all_ocean_cells(tmp_path, monkeypatch, kaando
     script = project / "plasticparcels" / "scripts" / "create_release_maps.py"
     script.parent.mkdir(parents=True)
     script.write_text(Path(create_release_maps.__file__).read_text())
+    settings = project / "docs" / "examples" / "cmems_mod_glo_phy_anfc_0.083deg.json"
+    settings.parent.mkdir(parents=True)
+    source_settings = Path(create_release_maps.__file__).resolve().parents[2] / "docs" / "examples" / "cmems_mod_glo_phy_anfc_0.083deg.json"
+    settings.write_text(source_settings.read_text())
     deptho = np.ones((3, 3))
     deptho[0, 0] = np.nan
     dataset = xr.Dataset(
@@ -404,6 +408,10 @@ def test_output_directory_is_relative_to_project_root(tmp_path, monkeypatch):
     script = project / "plasticparcels" / "scripts" / "create_release_maps.py"
     script.parent.mkdir(parents=True)
     script.write_text(Path(create_release_maps.__file__).read_text())
+    settings = project / "docs" / "examples" / "cmems_mod_glo_phy_anfc_0.083deg.json"
+    settings.parent.mkdir(parents=True)
+    source_settings = Path(create_release_maps.__file__).resolve().parents[2] / "docs" / "examples" / "cmems_mod_glo_phy_anfc_0.083deg.json"
+    settings.write_text(source_settings.read_text())
     working_directory = tmp_path / "elsewhere"
     working_directory.mkdir()
     monkeypatch.chdir(working_directory)

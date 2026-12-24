@@ -1,5 +1,4 @@
 from datetime import timedelta
-import os
 import copernicusmarine
 import numpy as np
 import xarray as xr
@@ -11,7 +10,6 @@ from parcels.kernels import AdvectionRK2, AdvectionRK2_3D
 import parcels
 
 from plasticparcels.kernels import GSW_density, StokesDrift, WindageDrift, SettlingVelocity, Biofouling, VerticalMixing, periodicBC, checkErrorThroughSurface, checkThroughBathymetry, deleteParticle
-from plasticparcels.utils import select_files
 
 
 def create_copernicusmarine_dataset(data_request):
@@ -37,9 +35,10 @@ def create_copernicusmarine_dataset(data_request):
             maximum_latitude=max(data_request['latitude']),
             variables=data_request['variables'],
             start_datetime=data_request['time'][0],
-            end_datetime=data_request['time'][1]  + timedelta(days=1),
+            end_datetime=data_request['time'][1] + timedelta(days=1),
             minimum_depth=data_request['depth'][0],
             maximum_depth=data_request['depth'][1],
+            chunk_size_limit=1,
         )
     return ds
 
@@ -141,11 +140,6 @@ def create_fieldset(settings):
     else:
         raise ValueError('No valid ocean model information found in settings file.')
 
-    # Now add the other fields
-    # Start date and runtime of the simulation
-    startdate = settings['simulation']['startdate']
-    runtime = int(np.ceil(settings['simulation']['runtime'].total_seconds()/86400.))  # convert to days
-
     if fieldset.use_biofouling: # type: ignore
 
         if 'dataset_id' in settings['bgc'].keys():
@@ -187,16 +181,7 @@ def create_fieldset(settings):
 
 
     if fieldset.use_stokes: # type: ignore
-        if 'directory' in settings['stokes'].keys():
-            # Create the stokes fieldset from local data
-            dirread_Stokes = os.path.join(settings['stokes']['directory'], settings['stokes']['filename_style'])
-            stokesfiles = select_files(dirread_Stokes, '%4i*.nc', startdate, runtime, dt_margin=32)
-            ds_stokes = xr.open_mfdataset(stokesfiles)
-            ds_stokes = ds_stokes.rename({"longitude": "lon", "latitude": "lat"})
-            ds_stokes = ds_stokes.isel(lat=slice(None, None, -1))
-            ds_stokes.lon.attrs["axis"] = "X"
-            ds_stokes.lat.attrs["axis"] = "Y"
-        elif 'dataset_id' in settings['stokes'].keys():
+        if 'dataset_id' in settings['stokes'].keys():
             # Create the stokes fieldset from copernicusmarine
             stokes_dict = settings['stokes']
             ds_dict = {}
@@ -217,6 +202,8 @@ def create_fieldset(settings):
             for key in settings['stokes']['variables'].keys():
                 ds_stokes.append(ds_dict[key])
             ds_stokes = xr.merge(ds_stokes)
+            ds_stokes["longitude"].attrs["axis"] = "X"
+            ds_stokes["latitude"].attrs["axis"] = "Y"
         else:
             raise ValueError('No valid Stokes drift model information found in settings file.')
         fields = {
@@ -231,15 +218,7 @@ def create_fieldset(settings):
     if fieldset.use_wind: # type: ignore
         if 'wind' not in settings.keys():
             raise ValueError('Wind settings not found in settings file.')
-        elif 'directory' in settings['wind'].keys():
-            dirread_wind = os.path.join(settings['wind']['directory'], settings['wind']['filename_style'])
-            windfiles = select_files(dirread_wind, '%4i*.nc', startdate, runtime, dt_margin=32)
-            ds_wind = xr.open_mfdataset(windfiles)
-            ds_wind = ds_wind.rename({'longitude': 'lon', 'latitude': 'lat'})
-            ds_wind = ds_wind.isel(lat=slice(None, None, -1))
-            ds_wind.lon.attrs["axis"] = "X"
-            ds_wind.lat.attrs["axis"] = "Y"
-        elif 'dataset_id' in settings['wind'].keys():
+        if 'dataset_id' in settings['wind'].keys():
             # Create the wind fieldset from copernicusmarine
             wind_dict = settings['wind']
             ds_dict = {}
@@ -280,7 +259,6 @@ def create_fieldset(settings):
         if isinstance(vector_field.interp_method, parcels.interpolators.XLinear_Velocity):
             vector_field.interp_method = parcels.interpolators.XFreeslip()
 
-    fieldset.to_chunk_cached_arrays(max_cache_bytes=800000000)
     return fieldset
 
 

@@ -14,5 +14,6 @@ Examples
    examples/example_Greece_coast.ipynb
    examples/example_Croatian_fisheries.ipynb
    examples/example_add_your_own_kernel.ipynb
+   examples/example_copernicus_arctic.ipynb
    examples/example_initialisation_maps.ipynb
    examples/example_idealised_flow.ipynb
