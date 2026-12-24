@@ -1,0 +1,90 @@
+{
+    "use_3D": false,
+    "verbose_delete": false,
+    "use_mixing": false,
+    "use_biofouling": false,
+    "use_stokes": true,
+    "use_wind": false,
+    "ocean": {
+        "dataset_id": {"U" :"cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
+                     "V" :"cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
+                     "W" :"cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
+                     "conservative_temperature": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
+                     "absolute_salinity": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m",
+                     "bathymetry": "cmems_mod_arc_phy_anfc_6km_detided_P1D-m"},
+        "variables": {"U": "vxo",
+                      "V": "vyo",
+                      "W": "wo",
+                      "conservative_temperature": "thetao",
+                      "absolute_salinity": "so"},
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "depth": "depth",
+                       "time": "time"},
+        "bathymetry_variables": {"bathymetry": "model_depth"},
+        "bathymetry_dimensions": {"lon": "longitude",
+                                 "lat": "latitude"}
+    },
+    "bgc": {
+        "dataset_id": {"pp_phyto": "cmems_mod_arc_bgc_anfc_ecosmo_P1D-m",
+                     "bio_nanophy": "cmems_mod_arc_bgc_anfc_ecosmo_P1D-m",
+                     "bio_diatom": "cmems_mod_arc_bgc_anfc_ecosmo_P1D-m"},
+        "variables": {
+            "pp_phyto": "nppv",
+            "bio_nanophy": "phyc",
+            "bio_diatom": "zooc"
+        },
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "depth": "depth",
+                       "time": "time"},
+        "constants": {
+            "biofilm_density": 1388.0,
+            "algae_cell_volume": 2e-16,
+            "K": 1.3805834190672156e-23,
+            "R20": 1.1574074074074074e-06,
+            "Q10": 2.13,
+            "Gamma": 2.0,
+            "carbon_molecular_weight": 12.0,
+            "collision_probability": 1.0,
+            "algae_mortality_rate": 1.0,
+            "algae_respiration_f": 1.0
+        }
+    },
+    "stokes": {
+        "dataset_id": {"Stokes_U": "dataset-wam-arctic-1hr3km-be",
+                      "Stokes_V": "dataset-wam-arctic-1hr3km-be",
+                      "wave_Tp": "dataset-wam-arctic-1hr3km-be"},
+        "variables": {
+            "Stokes_U": "VSDX",
+            "Stokes_V": "VSDY",
+            "wave_Tp": "VTPK"
+        },
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "time": "time"}
+    },
+    "wind": {
+        "dataset_id": {"Wind_U": "cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H",
+                       "Wind_V": "cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H"},
+        "variables": {
+            "Wind_U": "northward_wind",
+            "Wind_V": "eastward_wind"},
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "time": "time"}
+    },
+
+    "simulation": {
+        "start_date": null,
+        "runtime": null,
+        "dt_write": null,
+        "dt_timestep": null
+    },
+    "release_maps": {
+        "coastal": "input_data/cmems_mod_arc_phy_anfc_6km_detided/coastal_population_MPW_cmems_mod_arc_phy_anfc_6km_detided.csv",
+        "rivers": "input_data/cmems_mod_arc_phy_anfc_6km_detided/river_emissions_cmems_mod_arc_phy_anfc_6km_detided.csv",
+        "fisheries": "input_data/cmems_mod_arc_phy_anfc_6km_detided/fisheries_cmems_mod_arc_phy_anfc_6km_detided.csv",
+        "global_concentrations": "input_data/cmems_mod_arc_phy_anfc_6km_detided/global_concentrations_cmems_mod_arc_phy_anfc_6km_detided.csv"
+    }
+}

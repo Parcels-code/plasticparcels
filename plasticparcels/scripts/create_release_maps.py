@@ -19,6 +19,7 @@ from scipy.interpolate import RegularGridInterpolator
 from tqdm.auto import tqdm
 
 from plasticparcels.utils import distance, get_coords_from_polygon
+from plasticparcels import load_settings
 
 
 # Function definitions
@@ -573,8 +574,11 @@ def create_global_concentrations_kaandorp_release_map(lats_coast, lons_coast, la
 
 
 if __name__ == "__main__":
+    # dataset_id = "cmems_mod_arc_phy_anfc_6km_detided"
     dataset_id = "cmems_mod_glo_phy_anfc_0.083deg"
     print("Using Copernicus marine dataset:", dataset_id)
+
+    settings = load_settings(f"/Users/erik/Codes/plasticparcels/docs/examples/{dataset_id}.json")
 
     INPUTDIR = "/Users/erik/Downloads/"
     gpw_filepath = INPUTDIR + "gpw-v4-population-density-rev11_totpop_2pt5_min_nc/gpw_v4_population_density_rev11_2pt5_min.nc"
@@ -586,14 +590,14 @@ if __name__ == "__main__":
     OUTPUT_DIR = Path(__file__).resolve().parents[2] / "input_data" / dataset_id
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    varname = settings['ocean']['bathymetry_variables']['bathymetry']
     ds = copernicusmarine.open_dataset(
-        dataset_id=f"{dataset_id}_static",
-        variables=["deptho"],
+        dataset_id=settings['ocean']['dataset_id']['bathymetry'],
+        variables=[varname],
     )
 
-
     # Determine the ocean grid cell coordinates
-    mask_land = ~ ds.deptho.notnull()
+    mask_land = ~ ds[varname].notnull()
     ocean_lat_indices, ocean_lon_indices = np.where(~mask_land.values)
     lats_ocean = mask_land['latitude'].data[ocean_lat_indices]
     lons_ocean = mask_land['longitude'].data[ocean_lon_indices]
@@ -620,18 +624,18 @@ if __name__ == "__main__":
         gpw_column_name='Population Density, v4.11 (2000, 2005, 2010, 2015, 2020): 2.5 arc-minutes',
         gpw_raster_number=4,
     )
-    coastal_density_mpw_df.to_csv(OUTPUT_DIR / f"coastal_population_MPW_{dataset_id}.csv")
+    coastal_density_mpw_df.to_parquet(OUTPUT_DIR / f"coastal_population_MPW_{dataset_id}.parquet")
 
     # Create the river MPW release map using the Meijer dataset and GPW population density data
     river_emissions_df = create_rivers_meijer_release_map(lats_coast, lons_coast, river_dirpath=river_dirpath)
-    river_emissions_df.to_csv(OUTPUT_DIR / f"river_emissions_{dataset_id}.csv")
+    river_emissions_df.to_parquet(OUTPUT_DIR / f"river_emissions_{dataset_id}.parquet")
 
     # Create the global fishing watch release map using the GFW v3 dataset
     model_agg_data_fisheries_info = create_fisheries_gfwv2_release_map(lats_ocean, lons_ocean, fisheries_dirpath=fisheries_dirpath)
-    model_agg_data_fisheries_info.to_csv(OUTPUT_DIR / f"fisheries_{dataset_id}.csv")
+    model_agg_data_fisheries_info.to_parquet(OUTPUT_DIR / f"fisheries_{dataset_id}.parquet")
 
     # Create the global concentrations release map using the Kaandorp dataset
     concentration_dataset = create_global_concentrations_kaandorp_release_map(
         lats_coast, lons_coast, lats_ocean, lons_ocean, kaandorp_file, distance_thresshold=50.
     )
-    concentration_dataset.to_csv(OUTPUT_DIR / f"global_concentrations_{dataset_id}.csv")
+    concentration_dataset.to_parquet(OUTPUT_DIR / f"global_concentrations_{dataset_id}.parquet")
