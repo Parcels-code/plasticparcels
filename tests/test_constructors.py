@@ -37,7 +37,7 @@ def make_standard_plastictype_settings():
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
+def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
@@ -145,7 +145,7 @@ def test_create_particleset_from_map_concentrations(concentration_type):
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
+def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
