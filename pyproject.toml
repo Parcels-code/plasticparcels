@@ -120,7 +120,7 @@ ipykernel = "*"
 matplotlib = "*"
 cartopy = "*"
 # botocore (via copernicusmarine) requires python-dateutil<3
-python-dateutil = "<3"
+python-dateutil = "<5"
 netcdf4 = "*"
 h5py = "*"
 ipywidgets = ">=8.1.9,<9"
