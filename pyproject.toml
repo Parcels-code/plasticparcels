@@ -115,7 +115,7 @@ requires-pixi = ">=0.82.1"
 plasticparcels = { path = ".", editable = true }
 
 [tool.pixi.dependencies]
-python = ">=3.12,<3.15"
+python = ">=3.14,<3.16"
 ipykernel = "*"
 matplotlib = "*"
 cartopy = "*"
