@@ -499,7 +499,17 @@ def create_particleset_from_map(fieldset, settings):
     }
     release_quantity_name = release_quantity_names[release_type]
 
-    particle_locations = pd.read_csv(settings['release_maps'][release_type])
+    particle_locations = pd.read_csv(
+        settings["release_maps"][release_type],
+        dtype={
+            "Continent": "string",
+            "Region": "string",
+            "Subregion": "string",
+            "Country": "string",
+            "Economic status": "string",
+            "ConcentrationType": "string",
+        },
+    )
 
     # Select specific continent/region/subregion/country/economic status if applicable:
     if 'continent' in settings['release'].keys():

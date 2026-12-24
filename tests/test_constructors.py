@@ -1,6 +1,7 @@
 import plasticparcels as pp
 import parcels
 from datetime import datetime, timedelta
+import json
 import pytest
 
 
@@ -45,10 +46,10 @@ def test_create_hydrodynamic_fieldset():
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
+def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -68,7 +69,7 @@ def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixin
 def test_create_particleset(plastic_amount):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    pp.download_initialisation_maps(settings)
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -90,7 +91,7 @@ def test_create_particleset(plastic_amount):
 def test_create_particleset_from_map(initialisation_map):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    pp.download_initialisation_maps(settings)
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -106,12 +107,33 @@ def test_create_particleset_from_map(initialisation_map):
     assert isinstance(pset, parcels.ParticleSet)
 
 
+def test_create_particleset_from_loaded_map_after_changing_directory(tmp_path, monkeypatch):
+    maps = tmp_path / "maps"
+    maps.mkdir()
+    (maps / "coastal.csv").write_text(
+        "Country,Longitude,Latitude,MPW_Cell\nGreece,24,38,2\nItaly,12,42,3\n"
+    )
+    config = tmp_path / "settings.json"
+    config.write_text(json.dumps({"release_maps": {"coastal": "maps/coastal.csv"}}))
+    monkeypatch.chdir(tmp_path)
+    settings = pp.load_settings(config)
+    settings["release"] = {"initialisation_type": "coastal", "country": "Greece"}
+    monkeypatch.setattr("plasticparcels.constructors.create_particleset", lambda fieldset, settings, locations: locations)
+    monkeypatch.chdir(maps)
+
+    locations = pp.create_particleset_from_map(None, settings)
+
+    assert locations["lons"].tolist() == [24]
+    assert locations["lats"].tolist() == [38]
+    assert locations["plastic_amount"].tolist() == [2]
+
+
 # Test the two global concentration release map types
 @pytest.mark.parametrize('concentration_type', ['Beach', 'Ocean'])
 def test_create_particleset_from_map_concentrations(concentration_type):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    pp.download_initialisation_maps(settings)
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -133,10 +155,10 @@ def test_create_particleset_from_map_concentrations(concentration_type):
 @pytest.mark.parametrize('use_stokes', [True, False])
 @pytest.mark.parametrize('use_wind', [True, False])
 @pytest.mark.parametrize('use_mixing', [True, False])
-def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing):
+def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings = pp.download_plasticparcels_dataset('NEMO0083', settings, 'input_data')
+    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
