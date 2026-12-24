@@ -578,16 +578,17 @@ if __name__ == "__main__":
     dataset_id = "cmems_mod_glo_phy_anfc_0.083deg"
     print("Using Copernicus marine dataset:", dataset_id)
 
-    settings = load_settings(f"/Users/erik/Codes/plasticparcels/docs/examples/{dataset_id}.json")
+    PROJECT_ROOT = Path(__file__).resolve().parents[2]
+    settings = load_settings(PROJECT_ROOT / "docs" / "examples" / f"{dataset_id}.json")
 
-    INPUTDIR = "/Users/erik/Downloads/"
-    gpw_filepath = INPUTDIR + "gpw-v4-population-density-rev11_totpop_2pt5_min_nc/gpw_v4_population_density_rev11_2pt5_min.nc"
-    jambeck_filepath = INPUTDIR + "1260352_supportingfile_suppl._excel_seq1_v1.xlsx"
-    river_dirpath = INPUTDIR + 'Meijer2021_midpoint_emissions/'
-    fisheries_dirpath = INPUTDIR + 'globalfishingwatsch_fleet-monthly-csvs-10-v3/'
-    kaandorp_file = INPUTDIR + "AtlantECO-MAPS_Global_plastic_mass_budget_Kaandorp_etal_2023.nc"
+    INPUTDIR = Path.home() / "Downloads"
+    gpw_filepath = INPUTDIR / "gpw-v4-population-density-rev11_totpop_2pt5_min_nc/gpw_v4_population_density_rev11_2pt5_min.nc"
+    jambeck_filepath = INPUTDIR / "1260352_supportingfile_suppl._excel_seq1_v1.xlsx"
+    river_dirpath = INPUTDIR / "Meijer2021_midpoint_emissions"
+    fisheries_dirpath = INPUTDIR / "globalfishingwatsch_fleet-monthly-csvs-10-v3"
+    kaandorp_file = INPUTDIR / "AtlantECO-MAPS_Global_plastic_mass_budget_Kaandorp_etal_2023.nc"
 
-    OUTPUT_DIR = Path(__file__).resolve().parents[2] / "input_data" / dataset_id
+    OUTPUT_DIR = PROJECT_ROOT / "input_data" / dataset_id
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
     varname = settings['ocean']['bathymetry_variables']['bathymetry']
