@@ -12,8 +12,6 @@ def local_copernicusmarine(monkeypatch):
         dataset_id = kwargs["dataset_id"]
         if "phy-cur" in dataset_id or "phy-wcur" in dataset_id or "phy-thetao" in dataset_id or "phy-so" in dataset_id:
             path = fixture_dir / "ocean.nc"
-        elif "synthetic-mixing" in dataset_id:
-            path = fixture_dir / "ocean.nc"
         elif "phy_anfc" in dataset_id:
             path = fixture_dir / "bathymetry.nc"
         elif "bgc-bio" in dataset_id or "bgc-pft" in dataset_id or "bgc-plankton" in dataset_id:
