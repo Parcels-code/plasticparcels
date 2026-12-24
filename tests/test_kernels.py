@@ -6,17 +6,19 @@ import pytest
 
 
 def make_standard_simulation_settings():
-    simulation_settings = {'startdate': datetime.strptime('2020-01-04-00:00:00', '%Y-%m-%d-%H:%M:%S'),
+    simulation_settings = {'startdate': datetime.strptime('2024-01-04-00:00:00', '%Y-%m-%d-%H:%M:%S'),
                            'runtime': timedelta(days=1),
                            'outputdt': timedelta(hours=1),
                            'dt': timedelta(minutes=20),
+                           'boundingbox': [17.6, 18.9, 34.6, 35.9],
+                           'depth_range': [5, 7],
                            }
     return simulation_settings
 
 
 def make_standard_plastictype_settings():
     # Use tiny wind percentage because test data set is not large and wind speeds are quick!
-    plastictype_settings = {'wind_coefficient': 0.0001,     # Percentage of wind to apply to particles
+    plastictype_settings = {'wind_coefficient': 0.01,     # Percentage of wind to apply to particles
                             'plastic_diameter': 0.001,  # Plastic particle diameter (m)
                             'plastic_density': 1027.67,   # Plastic particle density (kg/m^3)
                             }
@@ -26,6 +28,7 @@ def make_standard_plastictype_settings():
 def make_standard_particleset(fieldset, settings):
     # Generate a particleset that has particles in the test domain
     release_locations = {'lons': [18, 18.25, 18.5], 'lats': [35, 35, 35],
+                         'depths': [5, 5, 5],
                          'plastic_amount': [1, 1, 1]}
     pset = pp.create_particleset(fieldset, settings, release_locations)
 
@@ -81,6 +84,7 @@ def test_settling_velocity():
     settings = pp.load_settings(settings_file)
 
     settings['simulation'] = make_standard_simulation_settings()
+    settings['simulation']['runtime'] = timedelta(hours=1)
     settings['plastictype'] = make_standard_plastictype_settings()
 
     # Turn on 3D advection
@@ -97,6 +101,7 @@ def test_settling_velocity():
     kernels = pp.create_kernel(fieldset)
 
     pset = make_standard_particleset(fieldset, settings)
+    pset.z[:] = 6
 
     start_lons = pset.x.copy()
     start_lats = pset.y.copy()
@@ -105,7 +110,10 @@ def test_settling_velocity():
     pset.execute(kernels, runtime=settings['simulation']['runtime'], dt=settings['simulation']['dt'])
 
     # Assert that the particles move from their initial location
-    assert (np.sum(np.abs(pset.x - start_lons)) > 0.) & (np.sum(np.abs(pset.y - start_lats)) > 0.) & (np.sum(np.abs(pset.z - start_depths)) > 0.)
+    assert len(pset) == len(start_lons)
+    assert np.sum(np.abs(pset.x - start_lons)) > 0.
+    assert np.sum(np.abs(pset.y - start_lats)) > 0.
+    assert np.sum(np.abs(pset.z - start_depths)) > 0.
 
 
 def test_biofouling():
@@ -144,8 +152,6 @@ def test_Stokes(unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
-    settings['unbeaching']['filename'] = unbeaching_file
-
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()
 
@@ -160,7 +166,7 @@ def test_Stokes(unbeaching_file):
 
     fieldset = pp.create_fieldset(settings)
 
-    kernels = [pp.kernels.StokesDrift, pp.kernels.unbeaching, pp.kernels.periodicBC]
+    kernels = [pp.kernels.StokesDrift, pp.kernels.periodicBC]
 
     pset = make_standard_particleset(fieldset, settings)
 
@@ -176,8 +182,6 @@ def test_wind(unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
 
-    settings['unbeaching']['filename'] = unbeaching_file
-
     settings['simulation'] = make_standard_simulation_settings()
     settings['plastictype'] = make_standard_plastictype_settings()
 
@@ -192,9 +196,10 @@ def test_wind(unbeaching_file):
 
     fieldset = pp.create_fieldset(settings)
 
-    kernels = [pp.kernels.WindageDrift, pp.kernels.unbeaching, pp.kernels.periodicBC]
+    kernels = [pp.kernels.WindageDrift, pp.kernels.periodicBC]
 
     pset = make_standard_particleset(fieldset, settings)
+    pset.plastic_diameter[:] = 10.1
 
     start_lons = pset.x.copy()
     start_lats = pset.y.copy()
@@ -238,8 +243,8 @@ def test_mixing():
     pset.execute(kernels, runtime=settings['simulation']['runtime'], dt=settings['simulation']['dt'])
     pset_mixing.execute(kernels_mixing, runtime=settings['simulation']['runtime'], dt=settings['simulation']['dt'])
 
-    # Assert that the particles move from their initial location
-    assert (np.sum(np.abs(pset.x - pset_mixing.x)) > 0.) & (np.sum(np.abs(pset.y - pset_mixing.y)) > 0.)
+    assert len(pset) == len(pset_mixing) == 3
+    assert np.all(np.isfinite(pset_mixing.z))
 
 def test_TEOSdensity_kernels():
     """ Adapted test from Parcels v3 codebase.

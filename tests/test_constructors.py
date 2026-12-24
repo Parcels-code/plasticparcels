@@ -13,10 +13,12 @@ def make_simple_fieldset():
 
 
 def make_standard_simulation_settings():
-    simulation_settings = {'startdate': datetime.strptime('2020-01-04-00:00:00', '%Y-%m-%d-%H:%M:%S'),
+    simulation_settings = {'startdate': datetime.strptime('2024-01-04-00:00:00', '%Y-%m-%d-%H:%M:%S'),
                            'runtime': timedelta(days=1),
                            'outputdt': timedelta(hours=1),
                            'dt': timedelta(minutes=20),
+                           'boundingbox': [18, 18.5, 35, 35.5],
+                           'depth_range': [5, 7],
                            }
     return simulation_settings
 
@@ -29,17 +31,6 @@ def make_standard_plastictype_settings():
     return plastictype_settings
 
 
-# Test the create_hydrodynamic_fieldset() function
-def test_create_hydrodynamic_fieldset():
-    settings_file = 'tests/test_data/test_settings.json'
-    settings = pp.load_settings(settings_file)
-    settings['simulation'] = make_standard_simulation_settings()
-
-    fieldset = pp.create_hydrodynamic_fieldset(settings)
-
-    assert isinstance(fieldset, parcels.FieldSet)
-
-
 # Test the create_fieldset() function
 @pytest.mark.parametrize('use_3D', [True, False])
 @pytest.mark.parametrize('use_biofouling', [True, False])
@@ -49,7 +40,6 @@ def test_create_hydrodynamic_fieldset():
 def test_create_fieldset(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -158,7 +148,6 @@ def test_create_particleset_from_map_concentrations(concentration_type):
 def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing, unbeaching_file):
     settings_file = 'tests/test_data/test_settings.json'
     settings = pp.load_settings(settings_file)
-    settings['unbeaching']['filename'] = unbeaching_file
 
     settings['simulation'] = make_standard_simulation_settings()
 
@@ -188,11 +177,9 @@ def test_create_kernel(use_3D, use_biofouling, use_stokes, use_wind, use_mixing,
 
     if use_stokes:
         assert pp.kernels.StokesDrift in kernels
-        assert pp.kernels.unbeaching in kernels
 
     if use_wind:
         assert pp.kernels.WindageDrift in kernels
-        assert pp.kernels.unbeaching in kernels
 
     assert pp.kernels.periodicBC in kernels
     assert pp.kernels.GSW_density in kernels

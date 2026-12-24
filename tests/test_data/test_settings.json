@@ -6,98 +6,40 @@
     "use_stokes": true,
     "use_wind": true,
     "ocean": {
-        "modelname": "NEMO0083",
-        "directory": "tests/test_data/",
-        "filename_style": "test_",
-        "ocean_mesh": "test_ocean_mesh_hgr.nc",
-        "bathymetry_mesh": "test_bathymetry_mesh_zgr.nc",
-        "variables": {
-            "U": "vozocrtx",
-            "V": "vomecrty",
-            "W": "vovecrtz",
-            "conservative_temperature": "votemper",
-            "absolute_salinity": "vosaline"
-        },
-        "dimensions": {
-            "U": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "V": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "W": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "conservative_temperature": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "absolute_salinity": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            }
-        },
-        "indices": {},
-        "bathymetry_variables": {
-            "bathymetry": "mbathy"
-        },
-        "bathymetry_dimensions": {
-            "lon": "nav_lon",
-            "lat": "nav_lat"
-        },
-        "vertical_mixing_variables": {
-            "mixing_kz": "votkeavt"
-        },
-        "vertical_mixing_dimensions": {
-            "lon": "glamf",
-            "lat": "gphif",
-            "depth": "depthw",
-            "time": "time_counter"
-        }
+        "dataset_id": {"U" :"cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m",
+                     "V" :"cmems_mod_glo_phy-cur_anfc_0.083deg_P1D-m",
+                     "W" :"cmems_mod_glo_phy-wcur_anfc_0.083deg_P1D-m",
+                     "conservative_temperature": "cmems_mod_glo_phy-thetao_anfc_0.083deg_P1D-m",
+                     "absolute_salinity": "cmems_mod_glo_phy-so_anfc_0.083deg_P1D-m",
+                     "mixing_kz": "cmems_synthetic-mixing",
+                     "bathymetry": "cmems_mod_glo_phy_anfc_0.083deg_static"},
+        "variables": {"U": "uo",
+                      "V": "vo",
+                      "W": "wo",
+                      "conservative_temperature": "thetao",
+                      "absolute_salinity": "so",
+                      "mixing_kz": "votkeavt"},
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "depth": "depth",
+                       "time": "time"},
+        "bathymetry_variables": {"bathymetry": "deptho"},
+        "bathymetry_dimensions": {"lon": "longitude",
+                                 "lat": "latitude"}
     },
     "bgc": {
-        "directory": "tests/test_data/",
-        "filename_style": "test_",
-        "bgc_mesh": "test_bgc_mesh_hgr.nc",
+        "dataset_id": {"pp_phyto": "cmems_mod_glo_bgc-bio_anfc_0.25deg_P1D-m",
+                     "bio_nanophy": "cmems_mod_glo_bgc-pft_anfc_0.25deg_P1D-m",
+                     "bio_diatom": "cmems_mod_glo_bgc-plankton_anfc_0.25deg_P1D-m"},
         "variables": {
             "pp_phyto": "nppv",
-            "bio_nanophy": "phy",
-            "bio_diatom": "phy2"
+            "bio_nanophy": "phyc",
+            "bio_diatom": "zooc"
         },
-        "dimensions": {
-            "pp_phyto": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "bio_nanophy": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            },
-            "bio_diatom": {
-                "lon": "glamf",
-                "lat": "gphif",
-                "depth": "depthw",
-                "time": "time_counter"
-            }
-        },
-        "indices": {},
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "depth": "depth",
+                       "time": "time"},
         "constants": {
             "biofilm_density": 1388.0,
             "algae_cell_volume": 2e-16,
@@ -112,55 +54,41 @@
         }
     },
     "stokes": {
-        "directory": "tests/test_data/",
-        "filename_style": "test_waves_",
+        "dataset_id": {"Stokes_U": "cmems_mod_glo_wav_anfc_0.083deg_PT3H-i",
+                      "Stokes_V": "cmems_mod_glo_wav_anfc_0.083deg_PT3H-i",
+                      "wave_Tp": "cmems_mod_glo_wav_anfc_0.083deg_PT3H-i"},
         "variables": {
-            "Stokes_U": "ust",
-            "Stokes_V": "vst",
-            "wave_Tp": "pp1d"
+            "Stokes_U": "VSDX",
+            "Stokes_V": "VSDY",
+            "wave_Tp": "VTPK"
         },
-        "dimensions": {
-            "lat": "latitude",
-            "lon": "longitude",
-            "time": "time"
-        },
-        "indices": {}
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "time": "time"}
     },
     "wind": {
-        "directory": "tests/test_data/",
-        "filename_style": "test_wind_",
+        "dataset_id": {"Wind_U": "cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H",
+                       "Wind_V": "cmems_obs-wind_glo_phy_my_l4_0.125deg_PT1H"},
         "variables": {
-            "Wind_U": "u10",
-            "Wind_V": "v10"
-        },
-        "dimensions": {
-            "lat": "latitude",
-            "lon": "longitude",
-            "time": "time"
-        },
-        "indices": {}
+            "Wind_U": "northward_wind",
+            "Wind_V": "eastward_wind"},
+        "dimensions": {"lon": "longitude",
+                       "lat": "latitude",
+                       "time": "time"}
     },
-    "unbeaching": {
-        "filename": "input_data/NEMO0083/land_current_NEMO0083.nc",
-        "variables": {
-            "unbeach_U": "land_current_u",
-            "unbeach_V": "land_current_v"
-        },
-        "dimensions": {
-            "lat": "lat",
-            "lon": "lon"
-        }
-    },
+
     "simulation": {
         "start_date": null,
         "runtime": null,
         "dt_write": null,
-        "dt_timestep": null
+        "dt_timestep": null,
+        "boundingbox": null,
+        "depth_range": null
     },
     "release_maps": {
-        "coastal": "input_data/NEMO0083/coastal_population_MPW_NEMO0083.csv",
-        "rivers": "input_data/NEMO0083/river_emissions_NEMO0083.csv",
-        "fisheries": "input_data/NEMO0083/agg_data_fisheries_info_NEMO0083.csv",
-        "global_concentrations": "input_data/NEMO0083/global_concentrations_NEMO0083.csv"
+        "coastal": "input_data/cmems_mod_glo_phy_anfc_0.083deg/coastal_population_MPW_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "rivers": "input_data/cmems_mod_glo_phy_anfc_0.083deg/river_emissions_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "fisheries": "input_data/cmems_mod_glo_phy_anfc_0.083deg/fisheries_cmems_mod_glo_phy_anfc_0.083deg.csv",
+        "global_concentrations": "input_data/cmems_mod_glo_phy_anfc_0.083deg/global_concentrations_cmems_mod_glo_phy_anfc_0.083deg.csv"
     }
 }
