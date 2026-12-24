@@ -3,9 +3,16 @@ input_data/
 **.DS_store**
 **.pyc**
 **.zarr
+**.parquet
 *.egg-info
 build
 docs/_build/*
 .vscode
 _version_setup.py
 
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+
+# coverage
+coverage.xml

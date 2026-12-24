@@ -2,4 +2,4 @@
 extend = "../pyproject.toml"
 
 [tool.ruff.lint]
-ignore = ["D", "DOC"]
+ignore = ["D"]
