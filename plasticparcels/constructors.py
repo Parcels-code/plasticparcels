@@ -280,7 +280,7 @@ def create_fieldset(settings):
         if isinstance(vector_field.interp_method, parcels.interpolators.XLinear_Velocity):
             vector_field.interp_method = parcels.interpolators.XFreeslip()
 
-    fieldset.to_chunk_cached_arrays()
+    fieldset.to_chunk_cached_arrays(max_cache_bytes=800000000)
     return fieldset
 
 
