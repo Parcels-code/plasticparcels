@@ -92,7 +92,7 @@ def create_copernicus_hydrodynamic_fieldset(settings):
     fieldset.absolute_salinity.interp_method = parcels.interpolators.XLinearInvdistLandTracer()
 
     # Create flags for custom particle behaviour
-    fieldset.add_context('use_mixing', settings['use_mixing']) #TODO: check if copernicusmarine has any mixing data
+    fieldset.add_context('use_mixing', settings['use_mixing'])
     fieldset.add_context('use_biofouling', settings['use_biofouling'])
     fieldset.add_context('use_stokes', settings['use_stokes'])
     fieldset.add_context('use_wind', settings['use_wind'])
@@ -226,7 +226,7 @@ def create_fieldset(settings):
         ds_stokes = parcels.convert.copernicusmarine_to_sgrid(fields=fields)
         vector_fields = {"Stokes_UV": ('Stokes_U', 'Stokes_V')}
         fieldset += FieldSet.from_sgrid_conventions(ds_stokes, vector_fields=vector_fields)
-        # fieldset.Stokes_UV.interp_method = parcels.interpolators.XFreeslip()  # TODO fix freeslip
+        fieldset.Stokes_UV.interp_method = parcels.interpolators.XFreeslip()
 
     if fieldset.use_wind: # type: ignore
         if 'wind' not in settings.keys():
@@ -269,7 +269,10 @@ def create_fieldset(settings):
         ds_wind = parcels.convert.copernicusmarine_to_sgrid(fields=fields)
         vector_fields = {"Wind_UV": ('Wind_U', 'Wind_V')}
         fieldset += parcels.FieldSet.from_sgrid_conventions(ds_wind, vector_fields=vector_fields)
-        # fieldset.Wind_UV.interp_method = parcels.interpolators.XFreeslip()  # TODO fix freeslip
+        fieldset.Wind_UV.interp_method = parcels.interpolators.XFreeslip()
+
+    if fieldset.use_mixing: # type: ignore
+        fieldset.add_constant_field("mixing_kz", 1e-5)  # Copernicus Marine Models constant mixing coefficient
 
     fieldset.add_context('verbose_delete', settings['verbose_delete'])
 
