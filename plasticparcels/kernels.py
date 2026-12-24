@@ -498,39 +498,6 @@ def reflectAtSurface(particle, fieldset, time):
         particle_ddepth = 0.  # noqa
 
 
-def unbeaching(particles, fieldset):
-    """Unbeaching kernel.
-
-    Description
-    ----------
-    A simple kernel to 'unbeach' particles that have been advected onto non-ocean grid cells.
-    This kernel uses a simple 'unbeaching' field, that provides (U,V) velocities with a magnitude
-    of 1 m/s, normal to the grid cell face between an ocean and non-ocean grid cell.
-
-    Parameter Requirements
-    ----------
-    Fieldset:
-        - `fieldset.unbeach_UV` - The unbeaching velocity field as a vector field. Units [m s-1].
-
-    Kernel Requirements
-    ----------
-    Order of Operations:
-        This kernel should be performed after all other movement kernels, as it samples the
-        unbeaching field using the updated particle position.
-    """
-    # Measure the velocity field at the final particle location
-    (vel_u, vel_v) = fieldset.UV[particles.t, particles.z + particles.dz, particles.y + particles.dy, particles.x + particles.dx]  # noqa
-
-    ptcls = particles[(np.abs(vel_u) < 1e-14) & (np.abs(vel_v) < 1e-14)]
-    U_ub, V_ub = fieldset.unbeach_UV[ptcls.t, ptcls.z + ptcls.dz, ptcls.y + ptcls.dy, ptcls.x + ptcls.dx]  # noqa
-
-    dlon = U_ub * ptcls.dt
-    dlat = V_ub * ptcls.dt
-
-    ptcls.dx += dlon  # noqa
-    ptcls.dy += dlat  # noqa
-
-
 def checkThroughBathymetry(particles, fieldset):
     """Bathymetry error kernel.
 

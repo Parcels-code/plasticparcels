@@ -10,7 +10,7 @@ from parcels._core.particle import get_default_particle
 from parcels.kernels import AdvectionRK2, AdvectionRK2_3D
 import parcels
 
-from plasticparcels.kernels import GSW_density, StokesDrift, WindageDrift, SettlingVelocity, Biofouling, VerticalMixing, unbeaching, periodicBC, checkErrorThroughSurface, checkThroughBathymetry, deleteParticle
+from plasticparcels.kernels import GSW_density, StokesDrift, WindageDrift, SettlingVelocity, Biofouling, VerticalMixing, periodicBC, checkErrorThroughSurface, checkThroughBathymetry, deleteParticle
 from plasticparcels.utils import select_files
 
 
@@ -271,12 +271,6 @@ def create_fieldset(settings):
         fieldset += parcels.FieldSet.from_sgrid_conventions(ds_wind, vector_fields=vector_fields)
         # fieldset.Wind_UV.interp_method = parcels.interpolators.XFreeslip()  # TODO fix freeslip
 
-    # Apply unbeaching currents when Stokes/Wind can push particles into land cells
-    if (fieldset.use_stokes or fieldset.use_wind > 0) and 'directory' in settings['ocean'].keys(): # type: ignore
-        pass  # TODO remove when unbeaching is gone
-    else:
-        fieldset.add_context('use_unbeaching', False)
-
     fieldset.add_context('verbose_delete', settings['verbose_delete'])
 
     for vector_field in (fieldset.U, fieldset.UVW):
@@ -461,10 +455,6 @@ def create_kernel(fieldset):
 
     if fieldset.use_mixing:
         kernels.append(VerticalMixing)
-
-    # Add the unbeaching kernel
-    if fieldset.use_unbeaching:
-        kernels.append(unbeaching)
 
     if fieldset.use_3D: # Add statuscode kernels for 3D advection
         kernels.append(checkThroughBathymetry)
