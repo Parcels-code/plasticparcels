@@ -14,80 +14,6 @@ from plasticparcels.kernels import GSW_density, StokesDrift, WindageDrift, Settl
 from plasticparcels.utils import select_files
 
 
-def create_hydrodynamic_fieldset(settings):
-    """A constructor method to create a `Parcels.Fieldset` from hydrodynamic
-    model data.
-
-    Parameters
-    ----------
-    settings :
-        A dictionary of settings that contains an ocean model directory, a filename style,
-        and the location of the ocean model mesh file, used to create the fieldset.
-
-    Returns
-    -------
-    fieldset
-        A `parcels.FieldSet` object.
-    """
-    # Location of hydrodynamic data
-    dirread_model = os.path.join(settings['ocean']['directory'], settings['ocean']['filename_style'])
-
-    # Start date and runtime of the simulation
-    startdate = settings['simulation']['startdate']
-    runtime = int(np.ceil(settings['simulation']['runtime'].total_seconds()/86400.))  # convert to days
-
-    # Mesh masks
-    ocean_mesh = os.path.join(settings['ocean']['directory'], settings['ocean']['ocean_mesh'])  # mesh_mask
-
-    # Setup input for fieldset creation
-    ufiles = select_files(dirread_model, 'U_%4i*.nc', startdate, runtime, dt_margin=3)
-    vfiles = select_files(dirread_model, 'V_%4i*.nc', startdate, runtime, dt_margin=3)
-    wfiles = select_files(dirread_model, 'W_%4i*.nc', startdate, runtime, dt_margin=3)
-    tfiles = select_files(dirread_model, 'T_%4i*.nc', startdate, runtime, dt_margin=3)
-    sfiles = select_files(dirread_model, 'S_%4i*.nc', startdate, runtime, dt_margin=3)
-
-    # Load the fieldset
-    fields = {"U": xr.open_mfdataset(ufiles)[settings['ocean']['variables']['U']],
-              "V": xr.open_mfdataset(vfiles)[settings['ocean']['variables']['V']],
-              "W": xr.open_mfdataset(wfiles)[settings['ocean']['variables']['W']],
-              "conservative_temperature": xr.open_mfdataset(tfiles)[settings['ocean']['variables']['conservative_temperature']],
-              "absolute_salinity": xr.open_mfdataset(sfiles)[settings['ocean']['variables']['absolute_salinity']]}
-    ds_coords = xr.open_dataset(ocean_mesh)
-    ds = parcels.convert.nemo_to_sgrid(fields=fields, coords=ds_coords)
-
-    if not settings['use_3D']:
-        ds = ds.isel(ZG=0, ZC=0)
-
-    fieldset = FieldSet.from_sgrid_conventions(ds)
-
-    # Create flags for custom particle behaviour
-    fieldset.add_context('use_mixing', settings['use_mixing'])
-    fieldset.add_context('use_biofouling', settings['use_biofouling'])
-    fieldset.add_context('use_stokes', settings['use_stokes'])
-    fieldset.add_context('use_wind', settings['use_wind'])
-    fieldset.add_context('G', 9.81)  # Gravitational constant [m s-1]
-    fieldset.add_context('use_3D', settings['use_3D'])
-
-    # Add in bathymetry
-    fieldset.add_context('z_start', 0.5)
-
-    bathymetry_mesh = os.path.join(settings['ocean']['directory'], settings['ocean']['bathymetry_mesh'])
-    ds_bathy = xr.open_dataset(bathymetry_mesh)[settings['ocean']['bathymetry_variables']['bathymetry']]
-
-    ds_bathy = parcels.convert.nemo_to_sgrid(fields={'bathymetry': ds_bathy}, coords=ds_coords)
-    fieldset += FieldSet.from_sgrid_conventions(ds_bathy)
-
-    # If vertical mixing is turned on, add in the KPP-Profile
-    if fieldset.use_mixing:
-        dirread_model = os.path.join(settings['ocean']['directory'], settings['ocean']['filename_style'])
-        kzfiles = select_files(dirread_model, 'KZ_%4i*.nc', startdate, runtime, dt_margin=3)
-        ds_mixing = xr.open_mfdataset(kzfiles)[settings['ocean']['vertical_mixing_variables']['mixing_kz']]
-        ds_mixing = parcels.convert.nemo_to_sgrid(fields={'mixing_kz': ds_mixing}, coords=ds_coords)
-        fieldset += FieldSet.from_sgrid_conventions(ds_mixing)
-
-    return fieldset
-
-
 def create_copernicusmarine_dataset(data_request):
     """A constructor method to create an xarray dataset from copernicusmarine
     data.
@@ -210,9 +136,7 @@ def create_fieldset(settings):
         A `parcels.FieldSet` object.
     """
     # First create the hydrodynamic fieldset - either from local data or from copernicusmarine
-    if 'directory' in settings['ocean'].keys():
-        fieldset = create_hydrodynamic_fieldset(settings)
-    elif 'dataset_id' in settings['ocean'].keys():
+    if 'dataset_id' in settings['ocean'].keys():
         fieldset = create_copernicus_hydrodynamic_fieldset(settings)
     else:
         raise ValueError('No valid ocean model information found in settings file.')
@@ -223,36 +147,8 @@ def create_fieldset(settings):
     runtime = int(np.ceil(settings['simulation']['runtime'].total_seconds()/86400.))  # convert to days
 
     if fieldset.use_biofouling: # type: ignore
-        if 'directory' in settings['bgc'].keys():
-            # MOi glossary: https://www.mercator-ocean.eu/wp-content/uploads/2021/11/Glossary.pdf
-            # and https://catalogue.marine.copernicus.eu/documents/PUM/CMEMS-GLO-PUM-001-028.pdf
 
-            # Create a fieldset with local BGC data
-            dirread_bgc = os.path.join(settings['bgc']['directory'], settings['bgc']['filename_style'])
-            bgc_mesh = os.path.join(settings['bgc']['directory'], settings['bgc']['bgc_mesh'])  # mesh_mask_4th
-
-            dirread_model = os.path.join(settings['ocean']['directory'], settings['ocean']['filename_style'])
-            wfiles = select_files(dirread_model, 'W_%4i*.nc', startdate, runtime, dt_margin=3)
-            ds_w = xr.open_mfdataset(wfiles)
-
-            ppfiles = select_files(dirread_bgc, 'nppv_%4i*.nc', startdate, runtime, dt_margin=8)
-            phy1files = select_files(dirread_bgc, 'phy_%4i*.nc', startdate, runtime, dt_margin=8)
-            phy2files = select_files(dirread_bgc, 'phy2_%4i*.nc', startdate, runtime, dt_margin=8)
-
-            bgc_mesh = os.path.join(settings['ocean']['directory'], settings['bgc']['bgc_mesh'])  # mesh_mask
-            ds_mesh = xr.open_dataset(bgc_mesh)
-            ds_mesh["depth"] = ds_w.depthw
-
-            ds_bio = xr.open_mfdataset(ppfiles + phy1files + phy2files)
-            fields = {
-                key: ds_bio[variable]
-                for key, variable in settings['bgc']['variables'].items()
-            }
-
-            ds_bio = parcels.convert.nemo_to_sgrid(fields=fields, coords=ds_mesh)
-            fieldset += parcels.FieldSet.from_sgrid_conventions(ds_bio)
-
-        elif 'dataset_id' in settings['bgc'].keys():
+        if 'dataset_id' in settings['bgc'].keys():
             # Create the bgc fieldset from copernicusmarine
             bgc_dict = settings['bgc']
             ds_dict = {}
@@ -377,24 +273,7 @@ def create_fieldset(settings):
 
     # Apply unbeaching currents when Stokes/Wind can push particles into land cells
     if (fieldset.use_stokes or fieldset.use_wind > 0) and 'directory' in settings['ocean'].keys(): # type: ignore
-        # If using local hydrodynamic data, you can also provide unbeaching currents
-        unbeachfiles = settings['unbeaching']['filename']
-        ds_unbeach = xr.open_mfdataset(unbeachfiles, engine='h5netcdf')
-        ds_unbeach = ds_unbeach.transpose("y", "x")
-        ds_unbeach = ds_unbeach.rename({"lon": "glamf", "lat": "gphif"})
-        ds_unbeach = ds_unbeach.expand_dims(time=[0])
-        ds_unbeach = ds_unbeach.fillna(0)
-        ds_unbeach = parcels.convert.nemo_to_sgrid(
-            fields={
-                'unbeach_U': ds_unbeach[settings['unbeaching']['variables']['unbeach_U']],
-                'unbeach_V': ds_unbeach[settings['unbeaching']['variables']['unbeach_V']]
-            },
-            coords=ds_unbeach,
-        )
-        vector_fields = {"unbeach_UV": ('unbeach_U', 'unbeach_V')}
-        fieldset += parcels.FieldSet.from_sgrid_conventions(ds_unbeach, vector_fields=vector_fields)
-
-        fieldset.add_context('use_unbeaching', True)
+        pass  # TODO remove when unbeaching is gone
     else:
         fieldset.add_context('use_unbeaching', False)
 
